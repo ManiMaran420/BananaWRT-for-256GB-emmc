@@ -217,7 +217,7 @@ jobs:
           retention-days: 7
 
       - name: Prune workflow history
-        if: success()
+        if: success() && github.ref == 'refs/heads/main'
         uses: Mattraks/delete-workflow-runs@v2.1.0
         with:
           retain_days: 0
