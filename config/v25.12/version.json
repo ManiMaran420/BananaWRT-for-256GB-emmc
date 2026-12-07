@@ -1,6 +1,8 @@
 {
   "version_line": "v25.12",
   "branch": "25.12.2",
+  "ref_type": "commit",
+  "ref": "4fc16f2985a358bd43bb522e43f05395fcbd6ed5",
   "status": "active",
   "tracks": [
     "stable"

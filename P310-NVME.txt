@@ -1,0 +1,28 @@
+Banana Pi R3 Mini / Crucial P310 trial
+
+Evidence: Linux 6.12.103 enumerated c0a9:5426, class 010802, at
+0000:01:00.0 at 2.691525 seconds. The earlier capture used domain 0001.
+Enumeration alone does not establish a live namespace. The supplied
+script's comment reports a manual probe at 146.9s. The capture does not
+establish repeatable cold-boot or warm-reboot operation.
+
+SHA256 from the supplied trial (module digests specified by its script):
+ce815e1008206e2d18fbb334735dd21982db2de1b2310937571e7ac953ff2c6b  p310-6.12.103-boot-trial.tar.gz
+c54957597be9097938a866a0d8d4c80c3ed9e17d948eb4b29e49b38233fc4c6c  nvme-core.ko
+e52f12a4dba865c39ff40469c78d8b29a41ce0bb279b37ede239ad28539ebb30  nvme.ko
+Third member: p310-boot-trial.sh. No kernel source diff supplied.
+
+Stable and MTK Vendor build kmod-nvme from their own kernels and omit
+its early autoload entry. The p310-trial package supplies the boot hook.
+No supplied binary is installed. No bootloader or partition edits.
+With serial recovery and the previous image available, verify the existing
+boot/root device first. Check normal boot with and without the SSD.
+On the trial image run /etc/init.d/p310-trial enable and then
+/etc/init.d/p310-trial arm. Reboot. The marker is consumed before probe.
+Wait at least 180s. Read /etc/p310-trial/status and dmesg. Only after a
+Live result, read one block from the named namespace into /dev/null with
+dd if=/dev/<reported-namespace> of=/dev/null bs=4096 count=1.
+Check for PCIe errors, resets and timeouts. Repeat on cold and warm boots,
+arming each deliberately. An unarmed reboot must skip the probe.
+To cancel before reboot remove /etc/p310-trial/armed. To recover after
+a failed probe reboot unarmed or restore the previously verified image.

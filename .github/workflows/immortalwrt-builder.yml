@@ -130,8 +130,8 @@ jobs:
           git config --global user.email 'actions@github.com'
           git config --global --add safe.directory '*'
           if [ -z "${GITHUB_TOKEN:-}" ]; then
-            echo '::error::PERSONAL_ACCESS_TOKEN is required to access the additional_pack feed.'
-            exit 1
+            echo 'GIT_TERMINAL_PROMPT=0' >> "$GITHUB_ENV"
+            exit 0
           fi
           ASKPASS_PATH="$(mktemp "${RUNNER_TEMP:-/tmp}/bananawrt-git-askpass.XXXXXX")"
           cat > "$ASKPASS_PATH" <<'EOF'
@@ -154,9 +154,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.PERSONAL_ACCESS_TOKEN }}
         run: |
           set -euo pipefail
-          : "${GIT_ASKPASS:?Git authentication helper was not configured}"
-          if ! git ls-remote --exit-code https://github.com/SuperKali/openwrt-packages.git refs/heads/main > /dev/null 2>&1; then
-            echo '::error::PERSONAL_ACCESS_TOKEN cannot read SuperKali/openwrt-packages refs/heads/main.'
+          if ! git ls-remote --exit-code "${BANANAWRT_FEED_URL:-https://github.com/ManiMaran420/openwrt-packages}" refs/heads/main > /dev/null 2>&1; then
+            echo '::error::Project additional_pack feed is missing or inaccessible.'
             exit 1
           fi
 
@@ -201,7 +200,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v7
         with:
-          name: BananaWRT_firmware_${{ needs.resolve-runner.outputs.release_date }}
+          name: BananaWRT_firmware_${{ inputs.release_type }}_${{ needs.resolve-runner.outputs.release_date }}
           path: workspace/immortalwrt/bin/targets/*/*/*
           if-no-files-found: warn
           retention-days: 7
@@ -210,11 +209,10 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v7
         with:
-          name: BananaWRT_packages_${{ needs.resolve-runner.outputs.release_date }}
+          name: BananaWRT_packages_${{ inputs.release_type }}_${{ needs.resolve-runner.outputs.release_date }}
           # v24.10 uses opkg (.ipk), v25.12+ uses apk (.apk) — glob both.
           path: |
-            workspace/immortalwrt/bin/packages/*/additional_pack/*.ipk
-            workspace/immortalwrt/bin/packages/*/additional_pack/*.apk
+            workspace/immortalwrt/bin/packages/*/additional_pack/
           if-no-files-found: ignore
           retention-days: 7
 

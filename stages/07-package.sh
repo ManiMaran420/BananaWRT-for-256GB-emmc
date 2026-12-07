@@ -20,7 +20,9 @@ stage_package() {
     substep "Pruning SDK / toolchain / imagebuilder artefacts"
     (
         cd "$target_dir"
-        rm -rf packages 2>/dev/null
+        if [[ "$BANANAWRT_TRACK" != stable && "$BANANAWRT_TRACK" != mtk-vendor ]]; then
+            rm -rf packages 2>/dev/null
+        fi
         rm -f -- *-sdk-* *-imagebuilder-* *-toolchain-* llvm-bpf-* 2>/dev/null
     )
     substep_done
@@ -71,7 +73,7 @@ stage_package() {
     substep_done
 
     # Non-CI run: stop here. Show artefacts and exit cleanly.
-    if ! is_ci; then
+    if ! is_ci || [[ "$BANANAWRT_TRACK" == stable || "$BANANAWRT_TRACK" == mtk-vendor ]]; then
         display_alert ok "Build artefacts available at:" "$target_dir"
         return 0
     fi

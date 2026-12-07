@@ -1,0 +1,45 @@
+#!/bin/sh /etc/rc.common
+START=99
+EXTRA_COMMANDS="arm"
+base=/etc/p310-trial
+
+arm() {
+    grep -qx 'bananapi,bpi-r3-mini' /tmp/sysinfo/board_name || return 1
+    mkdir -p "$base" && touch "$base/armed" && sync
+}
+
+note() {
+    printf '%s\n' "$*" > "$base/status.tmp" &&
+        mv "$base/status.tmp" "$base/status" && sync
+}
+
+boot() {
+    [ -f "$base/armed" ] || return 0
+    rm "$base/armed" && sync || return 1
+    (probe) </dev/null >/dev/null 2>&1 &
+}
+
+probe() {
+    grep -qx 'bananapi,bpi-r3-mini' /tmp/sysinfo/board_name || return 1
+    read -r up rest < /proc/uptime
+    up=${up%%.*}
+    [ "$up" -ge 150 ] || sleep "$((150-up))"
+    for dev in /sys/bus/pci/devices/*; do
+        grep -iqx PCI_ID=c0a9:5426 "$dev/uevent" || continue
+        [ ! -L "$dev/driver" ] || { note 'Endpoint already bound'; return; }
+        param=/sys/module/nvme_core/parameters/default_ps_max_latency_us
+        [ -e "$param" ] || modprobe nvme-core default_ps_max_latency_us=0 || { note 'Core load failed'; return 1; }
+        [ "$(cat "$param")" = 0 ] || { note 'APST setting differs'; return 1; }
+        note 'Loading NVMe driver' || return 1
+        modprobe nvme || { note 'NVMe load failed'; return 1; }
+        sleep 30
+        for ctrl in "$dev"/nvme/nvme*; do
+            [ "$(cat "$ctrl/state")" = live ] || continue
+            for ns in "$ctrl"/"${ctrl##*/}"n*; do
+                [ -b "/dev/${ns##*/}" ] && { note "Live /dev/${ns##*/}"; return; }
+            done
+        done
+        note 'No live namespace after 30 seconds'; return 1
+    done
+    note 'P310 absent'
+}
