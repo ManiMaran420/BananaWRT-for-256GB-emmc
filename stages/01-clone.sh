@@ -22,6 +22,9 @@
 _fetch_ref() {
     local kind="$1" ref="$2"
     case "$kind" in
+        commit)
+            [[ "$ref" =~ ^[0-9a-f]{40}$ ]] && git fetch --quiet --depth 1 origin "$ref"
+            ;;
         tag)
             git fetch --quiet --depth 1 --tags origin "refs/tags/${ref}:refs/tags/${ref}"
             ;;
@@ -38,6 +41,7 @@ _fetch_ref() {
 _checkout_ref() {
     local kind="$1" ref="$2"
     case "$kind" in
+        commit) git checkout --quiet --detach "$ref" ;;
         tag)    git checkout --quiet --force "refs/tags/${ref}" ;;
         branch) git checkout --quiet --force -B "${ref}" "refs/remotes/origin/${ref}" ;;
     esac

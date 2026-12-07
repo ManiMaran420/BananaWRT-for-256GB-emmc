@@ -6,9 +6,9 @@
     "mtk-vendor"
   ],
   "feed_branch": "main",
-  "repo_url": "https://github.com/SuperKali/immortalwrt-mt798x-rebase",
-  "ref_type": "branch",
-  "ref": "25.12-linkup",
+  "repo_url": "https://github.com/ManiMaran420/immortalwrt-mt798x-rebase",
+  "ref_type": "commit",
+  "ref": "3126e3a21efad8c52aa433bfc5dcf24f706f010f",
   "version_repo_url": "https://repo.superkali.me/releases/25.12-mtk-vendor",
   "checker_pattern": "25\\.12-mtk-vendor",
   "packages": [

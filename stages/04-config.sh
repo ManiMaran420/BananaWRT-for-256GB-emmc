@@ -8,6 +8,14 @@
 
 stage_config() {
     display_subheader "Apply build configuration"
+    case "$BANANAWRT_TRACK" in
+        stable|mtk-vendor)
+            mkdir -p "$BANANAWRT_IMMORTAL_DIR/package/p310-nvme"
+            cp "$BANANAWRT_ROOT"/packages/p310-nvme/{Makefile,trial.init} "$BANANAWRT_IMMORTAL_DIR/package/p310-nvme/"
+            local block_mk="$BANANAWRT_IMMORTAL_DIR/package/kernel/linux/modules/block.mk"
+            sed -i '/^define KernelPackage\/nvme$/,/^endef$/{ /AUTOLOAD.*nvme-core nvme/d; }' "$block_mk"
+            ;;
+    esac
 
     local stock_script="$BANANAWRT_ROOT/scripts/builder/remove-stock-packages.sh"
     if [[ ! -x "$stock_script" ]]; then
@@ -144,6 +152,11 @@ stage_config() {
     fi
 
     # 8) defconfig to realise the merge
+    case "$BANANAWRT_TRACK" in
+        stable|mtk-vendor)
+            printf '\nCONFIG_PACKAGE_p310-trial=y\nCONFIG_PACKAGE_kmod-nvme=y\n' >> "$BANANAWRT_IMMORTAL_DIR/.config"
+            ;;
+    esac
     substep "Normalising .config via make defconfig"
     log="$(mktemp -t bananawrt-defconfig.XXXXXX)"
     if (cd "$BANANAWRT_IMMORTAL_DIR" && make defconfig >"$log" 2>&1); then
@@ -154,5 +167,11 @@ stage_config() {
         rm -f "$log"
         exit_with_error "make defconfig exited non-zero"
     fi
+    case "$BANANAWRT_TRACK" in
+        stable|mtk-vendor)
+            grep -qx CONFIG_PACKAGE_p310-trial=y "$BANANAWRT_IMMORTAL_DIR/.config" ||
+                exit_with_error "P310 kernel package missing after defconfig"
+            ;;
+    esac
     rm -f "$log"
 }
