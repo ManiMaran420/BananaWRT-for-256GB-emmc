@@ -161,6 +161,11 @@ jobs:
             exit 1
           fi
 
+      - name: Create short build workspace
+        run: |
+          build_dir=$(mktemp -d /tmp/bw.XXXXXX)
+          echo "BANANAWRT_WORKSPACE=$build_dir" >> "$GITHUB_ENV"
+
       - name: Run BananaWRT compile.sh
         env:
           FTP_HOST: ${{ secrets.FTP_HOST }}
@@ -179,7 +184,7 @@ jobs:
       - name: Surface build summary
         if: always()
         run: |
-          FIRMWARE_DIR=$(ls -d workspace/immortalwrt/bin/targets/*/* 2>/dev/null | head -n1 || true)
+          FIRMWARE_DIR=$(ls -d "${BANANAWRT_WORKSPACE:-workspace}"/immortalwrt/bin/targets/*/* 2>/dev/null | head -n1 || true)
           {
             echo '## BananaWRT build'
             echo
@@ -204,7 +209,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: BananaWRT_firmware_${{ inputs.release_type }}_${{ needs.resolve-runner.outputs.release_date }}
-          path: workspace/immortalwrt/bin/targets/*/*/*
+          path: ${{ env.BANANAWRT_WORKSPACE }}/immortalwrt/bin/targets/*/*/*
           if-no-files-found: warn
           retention-days: 7
 
@@ -215,7 +220,7 @@ jobs:
           name: BananaWRT_packages_${{ inputs.release_type }}_${{ needs.resolve-runner.outputs.release_date }}
           # v24.10 uses opkg (.ipk), v25.12+ uses apk (.apk) — glob both.
           path: |
-            workspace/immortalwrt/bin/packages/*/additional_pack/
+            ${{ env.BANANAWRT_WORKSPACE }}/immortalwrt/bin/packages/*/additional_pack/
           if-no-files-found: ignore
           retention-days: 7
 
@@ -232,4 +237,6 @@ jobs:
           if [ -n "${GIT_ASKPASS:-}" ]; then
             rm -f -- "$GIT_ASKPASS" 2>/dev/null || true
           fi
-          rm -rf workspace/immortalwrt/build_dir workspace/immortalwrt/tmp 2>/dev/null || true
+          if [[ "${BANANAWRT_WORKSPACE:-}" == /tmp/bw.* ]]; then
+            rm -rf -- "$BANANAWRT_WORKSPACE"
+          fi
