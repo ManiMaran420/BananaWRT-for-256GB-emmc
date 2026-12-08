@@ -150,11 +150,13 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Validate additional_pack access
+        if: vars.BANANAWRT_FEED_URL != ''
         env:
           GITHUB_TOKEN: ${{ secrets.PERSONAL_ACCESS_TOKEN }}
+          BANANAWRT_FEED_URL: ${{ vars.BANANAWRT_FEED_URL }}
         run: |
           set -euo pipefail
-          if ! git ls-remote --exit-code "${BANANAWRT_FEED_URL:-https://github.com/ManiMaran420/openwrt-packages}" refs/heads/main > /dev/null 2>&1; then
+          if ! git ls-remote --exit-code "$BANANAWRT_FEED_URL" HEAD > /dev/null 2>&1; then
             echo '::error::Project additional_pack feed is missing or inaccessible.'
             exit 1
           fi
@@ -165,6 +167,7 @@ jobs:
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
           GITHUB_TOKEN: ${{ secrets.PERSONAL_ACCESS_TOKEN }}
+          BANANAWRT_FEED_URL: ${{ vars.BANANAWRT_FEED_URL }}
         run: |
           ./compile.sh --ci \
             --version-line "${BANANAWRT_VERSION_LINE}" \

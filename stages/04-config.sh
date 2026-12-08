@@ -41,8 +41,9 @@ stage_config() {
     fi
 
     # 3) Remove stock packages that are shadowed by additional_pack
-    substep "Removing stock packages that conflict with additional_pack"
     local log
+    if [[ -n "${BANANAWRT_FEED_URL:-}" ]]; then
+    substep "Removing stock packages that conflict with additional_pack"
     log="$(mktemp -t bananawrt-stock.XXXXXX)"
     if (cd "$BANANAWRT_IMMORTAL_DIR" && \
           GITHUB_WORKSPACE="$BANANAWRT_ROOT" "$stock_script" >"$log" 2>&1); then
@@ -70,6 +71,7 @@ stage_config() {
     rm -f "$log"
 
     # 5) Generate build metadata (/etc/bananawrt_release)
+    fi
     substep "Generating build metadata (/etc/bananawrt_release)"
     local meta_script="$BANANAWRT_ROOT/scripts/utils/metadata-generator.sh"
     chmod +x "$meta_script" 2>/dev/null || true
@@ -154,6 +156,8 @@ stage_config() {
     # 8) defconfig to realise the merge
     case "$BANANAWRT_TRACK" in
         stable|mtk-vendor)
+            sed -i -E '/^CONFIG_PACKAGE_(atc-fib-fm350_gl|luci-proto-atc|lpac|luci-theme-openwrt-2020)=/d' "$BANANAWRT_IMMORTAL_DIR/.config"
+            printf '\nCONFIG_PACKAGE_luci-proto-mbim=y\nCONFIG_PACKAGE_kmod-usb-net-cdc-mbim=y\nCONFIG_PACKAGE_luci-theme-bootstrap=y\nCONFIG_PACKAGE_luci-app-filebrowser=y\n' >> "$BANANAWRT_IMMORTAL_DIR/.config"
             printf '\nCONFIG_PACKAGE_p310-trial=y\nCONFIG_PACKAGE_kmod-nvme=y\n' >> "$BANANAWRT_IMMORTAL_DIR/.config"
             ;;
     esac
@@ -169,8 +173,11 @@ stage_config() {
     fi
     case "$BANANAWRT_TRACK" in
         stable|mtk-vendor)
-            grep -qx CONFIG_PACKAGE_p310-trial=y "$BANANAWRT_IMMORTAL_DIR/.config" ||
-                exit_with_error "P310 kernel package missing after defconfig"
+            local package
+            for package in p310-trial luci-proto-mbim kmod-usb-net-cdc-mbim luci-theme-bootstrap luci-app-filebrowser; do
+                grep -Fxq "CONFIG_PACKAGE_${package}=y" "$BANANAWRT_IMMORTAL_DIR/.config" ||
+                    exit_with_error "Required package $package missing after defconfig"
+            done
             ;;
     esac
     rm -f "$log"

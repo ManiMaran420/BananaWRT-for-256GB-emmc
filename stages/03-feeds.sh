@@ -62,6 +62,7 @@ patch_luci_dashboard() {
 stage_feeds() {
     display_subheader "Configure feeds"
 
+    if [[ -n "${BANANAWRT_FEED_URL:-}" ]]; then
     local repo_script="$BANANAWRT_ROOT/scripts/builder/custom-repository.sh"
     if [[ ! -x "$repo_script" ]]; then
         chmod +x "$repo_script" 2>/dev/null || true
@@ -74,6 +75,7 @@ stage_feeds() {
     else
         substep_fail 'custom-repository.sh failed'
         exit_with_error "Unable to append additional_pack feed"
+    fi
     fi
 
     local dashboard_patch='' luci_feed='' dashboard_applied=''
