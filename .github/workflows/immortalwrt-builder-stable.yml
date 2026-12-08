@@ -10,6 +10,8 @@
 name: BananaWRT Builder (Stable)
 
 on:
+  push:
+    branches: [mode]
   repository_dispatch:
   workflow_dispatch:
   schedule:
